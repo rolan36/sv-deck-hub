@@ -1,0 +1,461 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>卡组编辑器 | Shadowverse Deck Hub</title>
+    <style>
+        :root {
+            --bg:      oklch(99% 0.002 240);
+            --surface: oklch(100% 0 0);
+            --fg:      oklch(18% 0.012 250);
+            --muted:   oklch(54% 0.012 250);
+            --border:  oklch(92% 0.005 250);
+            --accent:  oklch(58% 0.18 280); 
+            
+            --class-color: #9020ff; /* 动态更新 */
+            --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', system-ui, sans-serif;
+            --font-body:    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif;
+            --font-mono:    'JetBrains Mono', 'SF Mono', ui-monospace, Menlo, monospace;
+            
+            --radius: 8px;
+            --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+
+        body {
+            background-color: var(--bg);
+            color: var(--fg);
+            font-family: var(--font-body);
+            line-height: 1.5;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Top Bar */
+        .top-bar {
+            height: 64px;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            flex-shrink: 0;
+            z-index: 1000;
+        }
+
+        .builder-title { display: flex; align-items: center; gap: 16px; }
+        .back-btn { color: var(--muted); text-decoration: none; font-size: 13px; display: flex; align-items: center; gap: 6px; font-weight: 500; }
+        .deck-name-input { 
+            background: transparent; border: 1px solid transparent; 
+            font-size: 16px; font-weight: 600; padding: 4px 8px; border-radius: 4px;
+            font-family: var(--font-display); width: 200px;
+        }
+        .deck-name-input:focus { border-color: var(--border); outline: none; background: var(--bg); }
+
+        /* Class Selector Refined */
+        .class-selector { position: relative; }
+        .class-active-btn { 
+            display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; 
+            padding: 6px 12px; border: 1px solid var(--border); border-radius: 6px; cursor: pointer; transition: var(--transition);
+        }
+        .class-active-btn:hover:not(.is-locked) { background: var(--bg); }
+        .class-active-btn.is-locked { 
+            cursor: default; background: var(--bg); border-style: dashed; opacity: 0.8;
+        }
+
+        .class-dropdown {
+            position: absolute; top: 100%; right: 0; margin-top: 8px; width: 160px;
+            background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+            box-shadow: 0 10px 25px -5px rgba(0,0,0,0.1); display: none; padding: 6px; z-index: 1100;
+        }
+        .class-dropdown.show { display: block; }
+        .class-option {
+            display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 4px;
+            font-size: 13px; color: var(--fg); cursor: pointer; transition: var(--transition);
+        }
+        .class-option:hover { background: var(--bg); }
+        .class-dot { width: 8px; height: 8px; border-radius: 2px; }
+
+        /* Workspace */
+        .workspace { display: grid; grid-template-columns: 1fr 340px; flex: 1; overflow: hidden; }
+
+        /* Card Pool */
+        .card-pool { display: flex; flex-direction: column; overflow: hidden; border-right: 1px solid var(--border); }
+        .filter-section { padding: 16px 24px; border-bottom: 1px solid var(--border); display: flex; gap: 16px; align-items: center; }
+        .search-box { flex: 1; position: relative; }
+        .search-box input { 
+            width: 100%; padding: 8px 12px 8px 36px; border-radius: var(--radius); 
+            border: 1px solid var(--border); background: var(--bg); font-size: 13px;
+        }
+        .cost-filters { display: flex; gap: 4px; }
+        .cost-btn { 
+            width: 30px; height: 30px; border-radius: 4px; border: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: center; font-size: 11px;
+            font-family: var(--font-mono); font-weight: 600; cursor: pointer; transition: var(--transition);
+        }
+        .cost-btn.active { background: var(--fg); color: var(--surface); border-color: var(--fg); }
+
+        .grid-container { flex: 1; overflow-y: auto; padding: 24px; }
+        .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 16px; }
+        .pool-card { cursor: pointer; position: relative; transition: var(--transition); }
+        .pool-card:hover { transform: translateY(-4px); }
+        .card-image-stub { 
+            aspect-ratio: 3/4; background: linear-gradient(135deg, var(--border), var(--bg)); 
+            border-radius: 8px; border: 1px solid var(--border); position: relative; overflow: hidden;
+        }
+        .pool-card.selected .card-image-stub { border-color: var(--class-color); border-width: 2px; }
+        .card-badge { 
+            position: absolute; top: 6px; right: 6px; background: var(--class-color); 
+            color: white; width: 22px; height: 22px; border-radius: 50%; 
+            display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700;
+        }
+        .card-info { margin-top: 6px; font-size: 11px; }
+        .card-name { font-weight: 600; margin-bottom: 2px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+        /* Sidebar */
+        .deck-sidebar { display: flex; flex-direction: column; background: var(--surface); overflow: hidden; }
+        .deck-status-header { padding: 20px 24px; border-bottom: 1px solid var(--border); }
+        .deck-count { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 12px; }
+        .deck-count-num { font-size: 28px; font-weight: 700; font-family: var(--font-mono); }
+        
+        .mana-preview { height: 36px; display: flex; align-items: flex-end; gap: 3px; margin-bottom: 6px; }
+        .mana-p-bar { flex: 1; background: var(--border); border-radius: 1px; min-height: 2px; transition: var(--transition); }
+
+        .active-list { flex: 1; overflow-y: auto; padding: 4px; }
+        .active-item { 
+            display: flex; align-items: center; justify-content: space-between; 
+            padding: 8px 12px; border-radius: 6px; transition: var(--transition); cursor: pointer;
+        }
+        .active-item:hover { background: var(--bg); }
+        .item-cost { 
+            width: 16px; height: 16px; border-radius: 50%; background: var(--fg); 
+            color: var(--surface); font-size: 9px; font-weight: 700; display: flex; 
+            align-items: center; justify-content: center; font-family: var(--font-mono); margin-right: 8px;
+        }
+        .item-name { font-size: 12px; font-weight: 500; }
+        .item-count { font-family: var(--font-mono); font-weight: 700; color: var(--class-color); font-size: 13px; }
+
+        .bottom-actions { padding: 20px; border-top: 1px solid var(--border); display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .btn { 
+            padding: 10px; border-radius: var(--radius); font-size: 13px; font-weight: 600; 
+            cursor: pointer; text-align: center; border: 1px solid transparent; transition: var(--transition);
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+        }
+        .btn-primary { background: var(--fg); color: var(--surface); }
+        .btn-secondary { background: var(--surface); border-color: var(--border); color: var(--fg); }
+
+        /* Toast */
+        #toast {
+            position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(100px);
+            background: var(--fg); color: var(--surface); padding: 10px 20px; border-radius: 32px;
+            font-size: 13px; transition: var(--transition); z-index: 2000; font-weight: 500;
+        }
+        #toast.show { transform: translateX(-50%) translateY(0); }
+
+    </style>
+</head>
+<body>
+    <div class="top-bar">
+        <div class="builder-title">
+            <a href="shadowverse-deck-hub-nightmare.html" class="back-btn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                返回
+            </a>
+            <input type="text" class="deck-name-input" id="deckName" value="我的竞技构筑" placeholder="卡组命名...">
+        </div>
+        
+        <div class="class-selector" id="classSelector">
+            <div class="class-active-btn" id="activeClassDisplay">
+                <span id="lockIcon" style="display: none; margin-right: 4px;">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                </span>
+                <span class="class-dot" id="activeClassDot" style="background: var(--class-color);"></span>
+                <span id="activeClassName">梦魇 (Nightmare)</span>
+                <svg id="chevronIcon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+            </div>
+            <div class="class-dropdown" id="classDropdown">
+                <!-- Classes will be rendered here -->
+            </div>
+        </div>
+    </div>
+
+    <div class="workspace">
+        <section class="card-pool">
+            <div class="filter-section">
+                <div class="search-box">
+                    <svg style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--muted);" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" placeholder="搜索卡牌..." id="cardSearch" oninput="filterAndRenderPool()">
+                </div>
+                <div class="cost-filters" id="costFilters">
+                    <div class="cost-btn" data-cost="0">0</div>
+                    <div class="cost-btn" data-cost="1">1</div>
+                    <div class="cost-btn" data-cost="2">2</div>
+                    <div class="cost-btn" data-cost="3">3</div>
+                    <div class="cost-btn" data-cost="4">4</div>
+                    <div class="cost-btn" data-cost="5">5</div>
+                    <div class="cost-btn" data-cost="6">6</div>
+                    <div class="cost-btn" data-cost="7">7+</div>
+                </div>
+            </div>
+            
+            <div class="grid-container">
+                <div class="card-grid" id="cardPoolGrid"></div>
+            </div>
+        </section>
+
+        <aside class="deck-sidebar">
+            <div class="deck-status-header">
+                <div class="deck-count">
+                    <div>
+                        <span class="deck-count-num" id="currentCount">0</span>
+                        <span style="color: var(--muted); font-size: 14px; font-family: var(--font-mono);">/ 40</span>
+                    </div>
+                    <div style="font-size: 10px; color: var(--muted); text-transform: uppercase; font-weight: 700;">卡组进度</div>
+                </div>
+                
+                <div class="mana-preview" id="manaCurvePreview">
+                    <div class="mana-p-bar"></div><div class="mana-p-bar"></div><div class="mana-p-bar"></div><div class="mana-p-bar"></div><div class="mana-p-bar"></div><div class="mana-p-bar"></div><div class="mana-p-bar"></div><div class="mana-p-bar"></div>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 9px; color: var(--muted); font-family: var(--font-mono);">
+                    <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8+</span>
+                </div>
+            </div>
+
+            <div class="active-list" id="deckListItems"></div>
+
+            <div class="bottom-actions">
+                <button class="btn btn-secondary" onclick="exportCode()">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                    代码
+                </button>
+                <button class="btn btn-primary" onclick="saveDeck()">保存</button>
+            </div>
+        </aside>
+    </div>
+
+    <div id="toast">卡组已保存</div>
+
+    <script>
+        const CLASSES = [
+            { name: "精灵", en: "Forest", color: "#44cc44" },
+            { name: "皇家", en: "Royal", color: "#eebb00" },
+            { name: "巫师", en: "Rune", color: "#9966ff" },
+            { name: "龙族", en: "Dragon", color: "#ff6600" },
+            { name: "梦魇", en: "Nightmare", color: "#9020ff" },
+            { name: "主教", en: "Haven", color: "#ddccaa" },
+            { name: "复仇者", en: "Portal", color: "#55aacc" }
+        ];
+
+        const ALL_CARDS = [
+            // 精灵卡牌示例
+            { id: 1, name: "拉提卡", cost: 4, type: "从者", class: "精灵" },
+            { id: 2, name: "精灵导引", cost: 1, type: "法术", class: "精灵" },
+            // 梦魇卡牌示例
+            { id: 101, name: "骸之王", cost: 2, type: "从者", class: "梦魇" },
+            { id: 102, name: "灵魂转移", cost: 0, type: "法术", class: "梦魇" },
+            { id: 103, name: "百鬼夜行", cost: 1, type: "法术", class: "梦魇" },
+            { id: 104, name: "食魂者", cost: 3, type: "从者", class: "梦魇" },
+            { id: 105, name: "幽灵屋", cost: 4, type: "护符", class: "梦魇" },
+            { id: 106, name: "死之暴君", cost: 9, type: "从者", class: "梦魇" },
+            { id: 107, name: "渴望的吸血鬼", cost: 1, type: "从者", class: "梦魇" },
+            { id: 108, name: "狂乱祭坛", cost: 3, type: "护符", class: "梦魇" },
+            // 中立卡牌
+            { id: 999, name: "叮当天使", cost: 2, type: "从者", class: "全部" }
+        ];
+
+        let currentClass = CLASSES[4]; // 默认为梦魇
+        let activeCosts = new Set();
+        let myDeck = [];
+        let isLocked = false;
+
+        // --- 初始化职业选择器与参数解析 ---
+        function initBuilder() {
+            const params = new URLSearchParams(window.location.search);
+            const targetClass = params.get('class');
+            isLocked = params.get('locked') === 'true';
+
+            if (targetClass) {
+                const found = CLASSES.find(c => c.name === targetClass);
+                if (found) currentClass = found;
+            }
+
+            // 更新 UI
+            updateClassUI();
+
+            if (isLocked) {
+                const btn = document.getElementById('activeClassDisplay');
+                btn.classList.add('is-locked');
+                document.getElementById('lockIcon').style.display = 'inline';
+                document.getElementById('chevronIcon').style.display = 'none';
+                // 禁用下拉逻辑
+            } else {
+                document.getElementById('activeClassDisplay').addEventListener('click', () => {
+                    document.getElementById('classDropdown').classList.toggle('show');
+                });
+            }
+
+            // 渲染下拉选项
+            const dropdown = document.getElementById('classDropdown');
+            dropdown.innerHTML = CLASSES.map(cls => `
+                <div class="class-option" onclick="selectClass('${cls.name}')">
+                    <span class="class-dot" style="background: ${cls.color};"></span>
+                    ${cls.name} (${cls.en})
+                </div>
+            `).join('');
+
+            window.addEventListener('click', (e) => {
+                if (!document.getElementById('classSelector').contains(e.target)) {
+                    dropdown.classList.remove('show');
+                }
+            });
+
+            initCostFilters();
+            filterAndRenderPool();
+            updateDeckUI();
+        }
+
+        function updateClassUI() {
+            document.getElementById('activeClassName').innerText = `${currentClass.name} (${currentClass.en})`;
+            document.documentElement.style.setProperty('--class-color', currentClass.color);
+            document.getElementById('activeClassDot').style.background = currentClass.color;
+        }
+
+        function selectClass(className) {
+            if (isLocked) return;
+            currentClass = CLASSES.find(c => c.name === className);
+            updateClassUI();
+            document.getElementById('classDropdown').classList.remove('show');
+            myDeck = []; 
+            updateDeckUI();
+            filterAndRenderPool();
+        }
+
+        function initCostFilters() {
+            const btns = document.querySelectorAll('.cost-btn');
+            btns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const cost = parseInt(btn.dataset.cost);
+                    if (activeCosts.has(cost)) {
+                        activeCosts.delete(cost);
+                        btn.classList.remove('active');
+                    } else {
+                        activeCosts.add(cost);
+                        btn.classList.add('active');
+                    }
+                    filterAndRenderPool();
+                });
+            });
+        }
+
+        function filterAndRenderPool() {
+            const grid = document.getElementById('cardPoolGrid');
+            const search = document.getElementById('cardSearch').value.toLowerCase();
+            
+            const filtered = ALL_CARDS.filter(card => {
+                const matchesClass = card.class === currentClass.name || card.class === '全部';
+                const matchesSearch = card.name.toLowerCase().includes(search);
+                const matchesCost = activeCosts.size === 0 || 
+                                   (activeCosts.has(7) ? card.cost >= 7 : activeCosts.has(card.cost));
+                return matchesClass && matchesSearch && matchesCost;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div style="grid-column: 1/-1; padding: 60px; text-align: center; color: var(--muted); font-size: 13px; border: 1px dashed var(--border); border-radius: 8px;">无匹配卡片</div>`;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(card => {
+                const count = myDeck.filter(d => d.id === card.id).length;
+                return `
+                    <div class="pool-card ${count > 0 ? 'selected' : ''}" onclick="addToDeck(${card.id})">
+                        <div class="card-image-stub">
+                            ${count > 0 ? `<div class="card-badge">${count}</div>` : ''}
+                        </div>
+                        <div class="card-info">
+                            <span class="card-name">${card.name}</span>
+                            <div style="display: flex; justify-content: space-between; opacity: 0.6; font-size: 10px;">
+                                <span>${card.type}</span>
+                                <span class="mono">${card.cost} PP</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function addToDeck(id) {
+            const card = ALL_CARDS.find(c => c.id === id);
+            const count = myDeck.filter(d => d.id === id).length;
+            if (myDeck.length >= 40) return showToast("卡组已满");
+            if (count >= 3) {
+                myDeck = myDeck.filter(d => d.id !== id);
+            } else {
+                myDeck.push({...card});
+            }
+            updateDeckUI();
+            filterAndRenderPool();
+        }
+
+        function updateDeckUI() {
+            document.getElementById('currentCount').innerText = myDeck.length;
+            const list = document.getElementById('deckListItems');
+            
+            if (myDeck.length === 0) {
+                list.innerHTML = `<div style="padding: 40px 0; text-align: center; color: var(--muted); font-size: 12px;">点击卡牌开始构筑</div>`;
+            } else {
+                const grouped = myDeck.reduce((acc, c) => {
+                    if (!acc[c.id]) acc[c.id] = {...c, count: 0};
+                    acc[c.id].count++;
+                    return acc;
+                }, {});
+                list.innerHTML = Object.values(grouped).sort((a,b) => a.cost - b.cost).map(c => `
+                    <div class="active-item" onclick="removeFromDeck(${c.id})">
+                        <div style="display: flex; align-items: center;">
+                            <div class="item-cost">${c.cost}</div>
+                            <div class="item-name">${c.name}</div>
+                        </div>
+                        <div class="item-count">×${c.count}</div>
+                    </div>
+                `).join('');
+            }
+
+            // Mana Curve
+            const curve = new Array(8).fill(0);
+            myDeck.forEach(c => curve[Math.min(c.cost, 7)]++);
+            const bars = document.querySelectorAll('.mana-p-bar');
+            bars.forEach((bar, i) => {
+                bar.style.height = `${Math.max((curve[i]/15)*100, 5)}%`;
+                bar.style.background = curve[i] > 0 ? 'var(--class-color)' : 'var(--border)';
+            });
+        }
+
+        function removeFromDeck(id) {
+            const idx = myDeck.findIndex(d => d.id === id);
+            if (idx > -1) {
+                myDeck.splice(idx, 1);
+                updateDeckUI();
+                filterAndRenderPool();
+            }
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerText = msg; t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 2000);
+        }
+
+        function saveDeck() { showToast("已保存卡组至云端"); }
+        function exportCode() { showToast("代码已复制: SV-9901"); }
+
+        // Init Builder
+        initBuilder();
+
+    </script>
+</body>
+</html>

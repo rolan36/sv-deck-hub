@@ -1,0 +1,295 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shadowverse Deck Hub | 影之诗卡组分享站</title>
+    <style>
+        :root {
+            --bg:      oklch(99% 0.002 240);
+            --surface: oklch(100% 0 0);
+            --fg:      oklch(18% 0.012 250);
+            --muted:   oklch(54% 0.012 250);
+            --border:  oklch(92% 0.005 250);
+            --accent:  oklch(58% 0.18 255);
+
+            --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', system-ui, sans-serif;
+            --font-body:    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif;
+            --font-mono:    'JetBrains Mono', 'SF Mono', ui-monospace, Menlo, monospace;
+            
+            --radius: 8px;
+            --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--fg);
+            font-family: var(--font-body);
+            line-height: 1.5;
+            padding-top: 64px;
+        }
+
+        /* Nav */
+        nav {
+            position: fixed; top: 0; left: 0; right: 0; height: 64px;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--border);
+            z-index: 1000; display: flex; align-items: center;
+        }
+
+        .container { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+
+        .nav-content {
+            display: flex; justify-content: space-between; align-items: center; width: 100%;
+        }
+
+        .logo {
+            font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 10px;
+            color: var(--fg); text-decoration: none; text-transform: uppercase; letter-spacing: 0.05em;
+        }
+
+        .logo-box {
+            width: 28px; height: 28px; background: var(--fg); color: var(--surface);
+            display: flex; align-items: center; justify-content: center;
+            border-radius: 6px; font-size: 14px;
+        }
+
+        .nav-actions { display: flex; gap: 16px; align-items: center; position: relative; }
+
+        .nav-link {
+            font-size: 14px; color: var(--muted); text-decoration: none;
+            transition: var(--transition); font-weight: 500;
+        }
+
+        .nav-link:hover { color: var(--fg); }
+
+        .btn {
+            display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px;
+            border-radius: var(--radius); font-size: 13px; font-weight: 600;
+            cursor: pointer; transition: var(--transition); border: 1px solid transparent; text-decoration: none;
+        }
+
+        .btn-primary { background-color: var(--fg); color: var(--surface); }
+        .btn-secondary { background: var(--surface); border-color: var(--border); color: var(--fg); }
+
+        /* User Dropdown */
+        .user-avatar {
+            width: 32px; height: 32px; border-radius: 50%; background: var(--border);
+            border: 1px solid var(--border); cursor: pointer; display: none;
+            align-items: center; justify-content: center; font-size: 12px; font-weight: 600;
+        }
+        .user-avatar.logged-in { display: flex; }
+        .user-dropdown {
+            position: absolute; top: 100%; right: 0; margin-top: 8px; width: 160px;
+            background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+            display: none; flex-direction: column; padding: 4px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1); z-index: 1100;
+        }
+        .dropdown-item { padding: 10px 12px; font-size: 13px; color: var(--fg); text-decoration: none; border-radius: 4px; }
+        .dropdown-item:hover { background: var(--bg); }
+
+        /* Page Header */
+        .page-header { padding: 64px 0 32px; border-bottom: 1px solid var(--border); margin-bottom: 40px; }
+        .page-header h1 { font-size: 40px; margin-bottom: 8px; font-family: var(--font-display); letter-spacing: -0.02em; }
+
+        /* Filter Section */
+        .filter-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 32px; gap: 24px; }
+        .search-container { position: relative; flex: 1; }
+        .search-input {
+            width: 100%; padding: 10px 16px 10px 40px; border-radius: var(--radius);
+            border: 1px solid var(--border); background: var(--surface); font-size: 14px;
+        }
+        .search-input:focus { outline: none; border-color: var(--fg); box-shadow: 0 0 0 3px rgba(0,0,0,0.03); }
+        .search-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+        .class-filters { display: flex; gap: 6px; flex-wrap: wrap; }
+        .filter-pill { display: flex; align-items: center; gap: 6px; padding: 6px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; font-size: 13px; color: var(--muted); cursor: pointer; transition: var(--transition); font-weight: 500; }
+        .filter-pill.active { background: var(--fg); color: var(--surface); border-color: var(--fg); }
+        .class-dot { width: 8px; height: 8px; border-radius: 2px; }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.1); backdrop-filter: blur(8px);
+            display: flex; align-items: center; justify-content: center; z-index: 2000;
+            opacity: 0; pointer-events: none; transition: var(--transition);
+        }
+        .modal-overlay.show { opacity: 1; pointer-events: auto; }
+        .modal-card {
+            background: var(--surface); width: 480px; border-radius: 16px; padding: 32px;
+            box-shadow: 0 20px 50px -10px rgba(0,0,0,0.1); border: 1px solid var(--border);
+            transform: translateY(20px); transition: var(--transition); position: relative;
+        }
+        .modal-overlay.show .modal-card { transform: translateY(0); }
+        .modal-header { margin-bottom: 24px; text-align: center; }
+        .modal-header h2 { font-family: var(--font-display); font-size: 24px; margin-bottom: 8px; }
+        .class-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .class-select-btn {
+            display: flex; align-items: center; gap: 10px; padding: 14px;
+            border: 1px solid var(--border); border-radius: 10px; text-decoration: none;
+            color: var(--fg); font-size: 14px; font-weight: 600; transition: var(--transition);
+        }
+        .class-select-btn:hover { border-color: var(--fg); background: var(--bg); }
+
+        /* Deck Grid */
+        .deck-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 24px; padding-bottom: 120px; }
+        .deck-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 20px; transition: var(--transition); }
+        .deck-card:hover { border-color: var(--muted); transform: translateY(-2px); box-shadow: 0 12px 24px -12px rgba(0,0,0,0.08); }
+        
+        /* Toast */
+        #toast { position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%) translateY(100px); background: var(--fg); color: var(--surface); padding: 12px 24px; border-radius: 32px; font-size: 14px; font-weight: 500; transition: var(--transition); z-index: 2000; }
+        #toast.show { transform: translateX(-50%) translateY(0); }
+
+    </style>
+</head>
+<body>
+    <nav>
+        <div class="container nav-content">
+            <a href="#" class="logo"><div class="logo-box">S</div>DECK HUB</a>
+            <div class="nav-actions">
+                <a href="#" class="nav-link">卡组广场</a>
+                <button class="btn btn-secondary" id="loginBtn" onclick="mockLogin()">登录</button>
+                <div class="user-avatar" id="userAvatar" onclick="toggleDropdown()">G</div>
+                <button class="btn btn-primary" onclick="openModal()">发布卡组</button>
+                
+                <div class="user-dropdown" id="userDropdown">
+                    <a href="shadowverse-profile.html" class="dropdown-item">个人中心</a>
+                    <div style="height: 1px; background: var(--border); margin: 4px 0;"></div>
+                    <a href="#" class="dropdown-item" onclick="mockLogout()">退出登录</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container">
+        <header class="page-header">
+            <h1>发现最前沿构筑</h1>
+            <p style="color: var(--muted);">竞技、创意、以及属于你的构筑灵感。</p>
+        </header>
+
+        <section class="filter-bar">
+            <div class="search-container">
+                <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="text" class="search-input" id="deckSearch" placeholder="按卡组名、作者或关键词搜索..." oninput="renderDecks()">
+            </div>
+            <div class="class-filters">
+                <div class="filter-pill active" data-class="全部">全部</div>
+                <div class="filter-pill" data-class="精灵"><span class="class-dot" style="background: #44cc44;"></span>精灵</div>
+                <div class="filter-pill" data-class="皇家"><span class="class-dot" style="background: #eebb00;"></span>皇家</div>
+                <div class="filter-pill" data-class="巫师"><span class="class-dot" style="background: #9966ff;"></span>巫师</div>
+                <div class="filter-pill" data-class="龙族"><span class="class-dot" style="background: #ff6600;"></span>龙族</div>
+                <div class="filter-pill" data-class="梦魇"><span class="class-dot" style="background: #9020ff;"></span>梦魇</div>
+                <div class="filter-pill" data-class="主教"><span class="class-dot" style="background: #ddccaa;"></span>主教</div>
+                <div class="filter-pill" data-class="复仇者"><span class="class-dot" style="background: #55aacc;"></span>复仇者</div>
+            </div>
+        </section>
+
+        <div class="deck-grid" id="deckGrid">
+            <!-- Rendered by JS -->
+        </div>
+    </main>
+
+    <!-- 发布弹窗 -->
+    <div class="modal-overlay" id="publishModal">
+        <div class="modal-card">
+            <button onclick="closeModal()" style="position: absolute; top: 16px; right: 16px; border: none; background: none; cursor: pointer; color: var(--muted);">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+            </button>
+            <div class="modal-header">
+                <h2>发布卡组</h2>
+                <p>请选择你想要构筑的职业</p>
+            </div>
+            <div class="class-grid">
+                <a href="shadowverse-deck-builder-interactive.html?class=精灵&locked=true" class="class-select-btn"><span class="class-dot" style="background: #44cc44;"></span> 精灵 (Forest)</a>
+                <a href="shadowverse-deck-builder-interactive.html?class=皇家&locked=true" class="class-select-btn"><span class="class-dot" style="background: #eebb00;"></span> 皇家 (Royal)</a>
+                <a href="shadowverse-deck-builder-interactive.html?class=巫师&locked=true" class="class-select-btn"><span class="class-dot" style="background: #9966ff;"></span> 巫师 (Rune)</a>
+                <a href="shadowverse-deck-builder-interactive.html?class=龙族&locked=true" class="class-select-btn"><span class="class-dot" style="background: #ff6600;"></span> 龙族 (Dragon)</a>
+                <a href="shadowverse-deck-builder-interactive.html?class=梦魇&locked=true" class="class-select-btn"><span class="class-dot" style="background: #9020ff;"></span> 梦魇 (Nightmare)</a>
+                <a href="shadowverse-deck-builder-interactive.html?class=主教&locked=true" class="class-select-btn"><span class="class-dot" style="background: #ddccaa;"></span> 主教 (Haven)</a>
+                <a href="shadowverse-deck-builder-interactive.html?class=复仇者&locked=true" class="class-select-btn"><span class="class-dot" style="background: #55aacc;"></span> 复仇者 (Portal)</a>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast">已成功执行</div>
+
+    <script>
+        const DECKS = [
+            { id: 1, title: "绝杰拉提卡妖 (Ladica Forest)", class: "精灵", classColor: "#44cc44", tier: "T1", winRate: "58.4%", matches: 1240, author: "Hishiro", code: "8a2f", avgCost: "2.1", curve: [5, 12, 8, 4, 3, 2, 6, 2] },
+            { id: 2, title: "无限骸王梦魇 (Atomy Nightmare)", class: "梦魇", classColor: "#9020ff", tier: "T1", winRate: "57.8%", matches: 1560, author: "Ghost", code: "q9r7", avgCost: "2.6", curve: [6, 4, 8, 2, 2, 0, 18, 5] },
+            { id: 3, title: "久远增幅法 (Spellboost Rune)", class: "巫师", classColor: "#9966ff", tier: "T1", winRate: "56.2%", matches: 2100, author: "Sora", code: "k9x3", avgCost: "2.8", curve: [8, 15, 6, 4, 2, 1, 4, 3] }
+        ];
+
+        function renderDecks() {
+            const grid = document.getElementById('deckGrid');
+            const search = document.getElementById('deckSearch').value.toLowerCase();
+            const filtered = DECKS.filter(d => d.title.toLowerCase().includes(search));
+            
+            grid.innerHTML = filtered.map(deck => `
+                <div class="deck-card">
+                    <div style="display: flex; justify-content: space-between;">
+                        <h3>${deck.title}</h3>
+                        <span style="font-size: 10px; font-weight: 700; color: var(--muted);">${deck.tier}</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); margin-bottom: 12px;">
+                        <span class="class-dot" style="background: ${deck.classColor};"></span>
+                        ${deck.class} · @${deck.author}
+                    </div>
+                    <div style="font-size: 13px; margin-bottom: 16px;">胜率: ${deck.winRate} · 使用场次: ${deck.matches}</div>
+                    <div style="display: flex; justify-content: space-between; border-top: 1px solid var(--border); padding-top: 16px;">
+                        <button class="btn btn-secondary" style="padding: 6px 12px; font-size: 12px;" onclick="copyCode('${deck.code}')">代码: ${deck.code}</button>
+                        <a href="shadowverse-deck-detail-nightmare.html" class="btn btn-primary" style="padding: 6px 12px; font-size: 12px;">查看</a>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Login Mock
+        function mockLogin() {
+            document.getElementById('loginBtn').style.display = 'none';
+            document.getElementById('userAvatar').classList.add('logged-in');
+            showToast("欢迎回来, Ghost");
+        }
+        function mockLogout() {
+            document.getElementById('loginBtn').style.display = 'inline-flex';
+            document.getElementById('userAvatar').classList.remove('logged-in');
+            document.getElementById('userDropdown').style.display = 'none';
+        }
+        function toggleDropdown() {
+            const d = document.getElementById('userDropdown');
+            d.style.display = d.style.display === 'flex' ? 'none' : 'flex';
+        }
+
+        // Modal
+        window.openModal = () => document.getElementById('publishModal').classList.add('show');
+        window.closeModal = () => document.getElementById('publishModal').classList.remove('show');
+        
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerText = msg; t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 2000);
+        }
+
+        window.copyCode = (code) => {
+            navigator.clipboard.writeText(code);
+            showToast(`代码 ${code} 已复制`);
+        };
+
+        window.onclick = (e) => {
+            if(!document.querySelector('.nav-actions').contains(e.target)) {
+                document.getElementById('userDropdown').style.display = 'none';
+            }
+            if(e.target === document.getElementById('publishModal')) closeModal();
+        }
+
+        renderDecks();
+    </script>
+</body>
+</html>

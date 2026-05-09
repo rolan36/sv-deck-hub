@@ -1,0 +1,230 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ghost 的个人空间 | Shadowverse Deck Hub</title>
+    <style>
+        :root {
+            --bg:      oklch(99% 0.002 240);
+            --surface: oklch(100% 0 0);
+            --fg:      oklch(18% 0.012 250);
+            --muted:   oklch(54% 0.012 250);
+            --border:  oklch(92% 0.005 250);
+            --accent:  oklch(58% 0.18 280); /* 梦魇紫 */
+            
+            --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', system-ui, sans-serif;
+            --font-body:    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif;
+            --font-mono:    'JetBrains Mono', 'SF Mono', monospace;
+            
+            --radius: 12px;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+        body { background-color: var(--bg); color: var(--fg); font-family: var(--font-body); line-height: 1.6; }
+
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 40px; }
+
+        /* Navigation Bar */
+        nav {
+            position: fixed; top: 0; left: 0; right: 0; height: 72px;
+            background: rgba(255, 255, 255, 0.8); backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border); z-index: 1000;
+            display: flex; align-items: center;
+        }
+        .nav-content { display: flex; justify-content: space-between; align-items: center; width: 100%; }
+        .logo { font-size: 14px; font-weight: 800; text-decoration: none; color: var(--fg); letter-spacing: 0.1em; }
+        
+        /* Main Layout */
+        .main-layout { display: grid; grid-template-columns: 280px 1fr; gap: 64px; padding-top: 140px; padding-bottom: 100px; }
+
+        /* Left Sidebar: User Info */
+        .sidebar { position: sticky; top: 140px; height: fit-content; }
+        .profile-avatar { width: 80px; height: 80px; border-radius: 20px; background: var(--fg); color: var(--surface); display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: 700; margin-bottom: 24px; }
+        .username { font-family: var(--font-display); font-size: 24px; font-weight: 700; margin-bottom: 8px; letter-spacing: -0.02em; }
+        .bio { font-size: 14px; color: var(--muted); margin-bottom: 32px; }
+        
+        .stats-grid { display: grid; grid-template-columns: 1fr; gap: 20px; }
+        .stat-card { border-top: 1px solid var(--border); padding-top: 16px; }
+        .stat-value { font-family: var(--font-mono); font-size: 20px; font-weight: 700; display: block; }
+        .stat-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; }
+
+        /* Right Content: Decks */
+        .content-area { }
+        .tabs { display: flex; gap: 40px; border-bottom: 1px solid var(--border); margin-bottom: 40px; }
+        .tab { 
+            padding: 16px 0; font-size: 15px; font-weight: 600; color: var(--muted); 
+            cursor: pointer; position: relative; transition: var(--transition);
+        }
+        .tab.active { color: var(--fg); }
+        .tab.active::after { content: ''; position: absolute; bottom: -1px; left: 0; right: 0; height: 2px; background: var(--fg); }
+
+        .deck-list { display: grid; grid-template-columns: 1fr; gap: 32px; }
+        .deck-item { 
+            display: grid; grid-template-columns: 140px 1fr 180px; gap: 24px;
+            padding: 24px; background: var(--surface); border: 1px solid var(--border);
+            border-radius: var(--radius); transition: var(--transition);
+            align-items: center;
+        }
+        .deck-item:hover { transform: translateX(8px); border-color: var(--muted); box-shadow: 0 10px 30px -10px rgba(0,0,0,0.05); }
+
+        .deck-preview { aspect-ratio: 16/10; background: var(--bg); border-radius: 8px; position: relative; overflow: hidden; }
+        .deck-class-badge { position: absolute; top: 8px; left: 8px; width: 8px; height: 8px; border-radius: 50%; }
+
+        .deck-info h3 { font-family: var(--font-display); font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+        .deck-tags { display: flex; gap: 12px; font-size: 12px; color: var(--muted); font-weight: 500; }
+        .deck-tags span { display: flex; align-items: center; gap: 4px; }
+
+        .deck-actions { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+        .status-tag { 
+            font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 4px; 
+            text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px;
+        }
+        .status-published { background: oklch(95% 0.1 150); color: oklch(40% 0.1 150); }
+        .status-draft { background: var(--bg); color: var(--muted); }
+
+        .btn { 
+            padding: 8px 16px; border-radius: 6px; font-size: 13px; font-weight: 600;
+            text-decoration: none; transition: var(--transition); border: 1px solid var(--border);
+            color: var(--fg); background: var(--surface); text-align: center; width: 100px;
+        }
+        .btn:hover { background: var(--bg); border-color: var(--muted); }
+        .btn-primary { background: var(--fg); color: var(--surface); border-color: var(--fg); }
+
+        /* Responsive */
+        @media (max-width: 900px) {
+            .main-layout { grid-template-columns: 1fr; padding-top: 100px; }
+            .sidebar { position: static; margin-bottom: 60px; }
+            .deck-item { grid-template-columns: 1fr; }
+            .deck-actions { flex-direction: row; align-items: center; justify-content: space-between; margin-top: 16px; }
+        }
+
+    </style>
+</head>
+<body>
+    <nav>
+        <div class="container nav-content">
+            <a href="index.html" class="logo">SV DECK HUB</a>
+            <div style="display: flex; gap: 24px; align-items: center;">
+                <a href="index.html" style="font-size: 13px; font-weight: 600; color: var(--muted); text-decoration: none;">卡组广场</a>
+                <div style="width: 28px; height: 28px; border-radius: 50%; background: var(--fg); color: var(--surface); display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; cursor: pointer;">G</div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container">
+        <div class="main-layout">
+            <!-- 个人侧边栏 -->
+            <aside class="sidebar">
+                <div class="profile-avatar">G</div>
+                <h1 class="username">Ghost</h1>
+                <p class="bio">梦魇职业忠实玩家。专注于无限环境构筑研究，追求极致的快攻效率。</p>
+                
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <span class="stat-value">12</span>
+                        <span class="stat-label">Decks Published</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-value">5.4k</span>
+                        <span class="stat-label">Total Views</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-value">842</span>
+                        <span class="stat-label">Followers</span>
+                    </div>
+                </div>
+
+                <div style="margin-top: 48px;">
+                    <a href="#" class="btn" style="width: 100%; display: block; margin-bottom: 12px;">编辑资料</a>
+                    <a href="#" class="btn" style="width: 100%; display: block; border-color: #ff4444; color: #ff4444;">退出登录</a>
+                </div>
+            </aside>
+
+            <!-- 内容区 -->
+            <section class="content-area">
+                <div class="tabs">
+                    <div class="tab active">我的构筑</div>
+                    <div class="tab">构筑设置</div>
+                </div>
+
+                <div class="deck-list">
+                    <!-- 卡组 1 -->
+                    <div class="deck-item">
+                        <div class="deck-preview">
+                            <div class="deck-class-badge" style="background: var(--accent);"></div>
+                        </div>
+                        <div class="deck-info">
+                            <span class="status-tag status-published">已发布</span>
+                            <h3>无限骸王梦魇 (Atomy Nightmare)</h3>
+                            <div class="deck-tags">
+                                <span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg> 2天前</span>
+                                <span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg> 1.2k</span>
+                                <span style="color: var(--accent); font-weight: 700;">T1 Rank</span>
+                            </div>
+                        </div>
+                        <div class="deck-actions">
+                            <a href="shadowverse-deck-detail-nightmare.html" class="btn btn-primary">查看</a>
+                            <a href="shadowverse-deck-builder-interactive.html?class=梦魇" class="btn">编辑</a>
+                        </div>
+                    </div>
+
+                    <!-- 卡组 2 -->
+                    <div class="deck-item">
+                        <div class="deck-preview">
+                            <div class="deck-class-badge" style="background: #44cc44;"></div>
+                        </div>
+                        <div class="deck-info">
+                            <span class="status-tag status-draft">草稿 (Draft)</span>
+                            <h3>针对环境的增幅妖测试</h3>
+                            <div class="deck-tags">
+                                <span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg> 5小时前</span>
+                                <span>指定环境</span>
+                            </div>
+                        </div>
+                        <div class="deck-actions">
+                            <a href="#" class="btn btn-primary">继续构筑</a>
+                            <a href="#" class="btn">删除</a>
+                        </div>
+                    </div>
+
+                    <!-- 卡组 3 -->
+                    <div class="deck-item">
+                        <div class="deck-preview">
+                            <div class="deck-class-badge" style="background: #eebb00;"></div>
+                        </div>
+                        <div class="deck-info">
+                            <span class="status-tag status-published">已发布</span>
+                            <h3>连击皇 (Combo Sword)</h3>
+                            <div class="deck-tags">
+                                <span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg> 1周前</span>
+                                <span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg> 458</span>
+                            </div>
+                        </div>
+                        <div class="deck-actions">
+                            <a href="#" class="btn btn-primary">查看</a>
+                            <a href="#" class="btn">编辑</a>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <footer style="padding: 60px 0; border-top: 1px solid var(--border); text-align: center; color: var(--muted); font-size: 12px; letter-spacing: 0.05em;">
+        DESIGNED FOR SHADOWVERSE COMMUNITY · 2026
+    </footer>
+
+    <script>
+        // 简单的选项卡切换逻辑演示
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+            });
+        });
+    </script>
+</body>
+</html>

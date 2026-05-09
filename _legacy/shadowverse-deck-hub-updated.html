@@ -1,0 +1,122 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shadowverse Deck Hub | 影之诗卡组分享站</title>
+    <style>
+        :root {
+            --bg:      oklch(99% 0.002 240);
+            --surface: oklch(100% 0 0);
+            --fg:      oklch(18% 0.012 250);
+            --muted:   oklch(54% 0.012 250);
+            --border:  oklch(92% 0.005 250);
+            --accent:  oklch(58% 0.18 255);
+            --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', system-ui, sans-serif;
+            --radius: 8px;
+            --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+        body { background-color: var(--bg); color: var(--fg); font-family: -apple-system, system-ui, sans-serif; line-height: 1.5; padding-top: 64px; }
+        .container { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+
+        /* Nav */
+        nav { position: fixed; top: 0; left: 0; right: 0; height: 64px; background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border); z-index: 1000; display: flex; align-items: center; }
+        .nav-content { display: flex; justify-content: space-between; align-items: center; width: 100%; }
+        .logo { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 10px; color: var(--fg); text-decoration: none; text-transform: uppercase; letter-spacing: 0.05em; }
+        .logo-box { width: 28px; height: 28px; background: var(--fg); color: var(--surface); display: flex; align-items: center; justify-content: center; border-radius: 6px; font-size: 14px; }
+        
+        .user-actions { display: flex; align-items: center; gap: 16px; position: relative; }
+        .btn { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: var(--radius); font-size: 13px; font-weight: 600; cursor: pointer; transition: var(--transition); border: 1px solid transparent; text-decoration: none; }
+        .btn-primary { background-color: var(--fg); color: var(--surface); }
+        .btn-secondary { background: var(--surface); border-color: var(--border); color: var(--fg); }
+
+        /* User Profile Dropdown (Mock) */
+        .user-avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--border); border: 1px solid var(--border); cursor: pointer; display: none; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; }
+        .user-avatar.logged-in { display: flex; }
+        .user-dropdown { position: absolute; top: 100%; right: 0; margin-top: 8px; width: 160px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; display: none; flex-direction: column; padding: 4px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        .dropdown-item { padding: 10px 12px; font-size: 13px; color: var(--fg); text-decoration: none; border-radius: 4px; }
+        .dropdown-item:hover { background: var(--bg); }
+
+        /* Modal */
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.1); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; z-index: 2000; opacity: 0; pointer-events: none; transition: var(--transition); }
+        .modal-overlay.show { opacity: 1; pointer-events: auto; }
+        .modal-card { background: var(--surface); width: 400px; border-radius: 16px; padding: 32px; box-shadow: 0 20px 50px -10px rgba(0,0,0,0.1); border: 1px solid var(--border); }
+        .class-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px; }
+        .class-select-btn { display: flex; align-items: center; gap: 10px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; text-decoration: none; color: var(--fg); font-size: 13px; font-weight: 600; }
+        .class-select-btn:hover { border-color: var(--fg); background: var(--bg); }
+
+    </style>
+</head>
+<body>
+    <nav>
+        <div class="container nav-content">
+            <a href="#" class="logo"><div class="logo-box">S</div>DECK HUB</a>
+            <div class="user-actions">
+                <a href="#" style="font-size: 14px; color: var(--muted); text-decoration: none; margin-right: 8px;">卡组广场</a>
+                <button class="btn btn-secondary" id="loginBtn" onclick="mockLogin()">登录</button>
+                <div class="user-avatar" id="userAvatar" onclick="toggleDropdown()">G</div>
+                <button class="btn btn-primary" onclick="openModal()">发布卡组</button>
+                
+                <div class="user-dropdown" id="userDropdown">
+                    <a href="shadowverse-profile.html" class="dropdown-item">个人中心</a>
+                    <a href="#" class="dropdown-item">设置</a>
+                    <div style="height: 1px; background: var(--border); margin: 4px 0;"></div>
+                    <a href="#" class="dropdown-item" onclick="mockLogout()">退出登录</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container" style="padding-top: 80px; text-align: center;">
+        <h1 style="font-size: 44px; font-family: var(--font-display); letter-spacing: -0.02em; margin-bottom: 12px;">竞技殿堂，由你构筑</h1>
+        <p style="color: var(--muted); font-size: 16px;">加入全网最活跃的影之诗分享社区。</p>
+        
+        <div style="margin-top: 64px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px;">
+            <div style="height: 240px; border: 1px dashed var(--border); border-radius: 16px; background: var(--surface);"></div>
+            <div style="height: 240px; border: 1px dashed var(--border); border-radius: 16px; background: var(--surface);"></div>
+            <div style="height: 240px; border: 1px dashed var(--border); border-radius: 16px; background: var(--surface);"></div>
+        </div>
+    </main>
+
+    <div class="modal-overlay" id="publishModal">
+        <div class="modal-card">
+            <h3 style="text-align: center;">发布构筑</h3>
+            <div class="class-grid">
+                <a href="shadowverse-deck-builder-interactive.html?class=精灵&locked=true" class="class-select-btn">精灵</a>
+                <a href="shadowverse-deck-builder-interactive.html?class=梦魇&locked=true" class="class-select-btn">梦魇</a>
+                <a href="shadowverse-deck-builder-interactive.html?class=龙族&locked=true" class="class-select-btn">龙族</a>
+                <a href="shadowverse-deck-builder-interactive.html?class=巫师&locked=true" class="class-select-btn">巫师</a>
+            </div>
+            <button onclick="closeModal()" style="width: 100%; margin-top: 16px; border: none; background: none; color: var(--muted); cursor: pointer;">取消</button>
+        </div>
+    </div>
+
+    <script>
+        function mockLogin() {
+            document.getElementById('loginBtn').style.display = 'none';
+            document.getElementById('userAvatar').classList.add('logged-in');
+        }
+        function mockLogout() {
+            document.getElementById('loginBtn').style.display = 'inline-flex';
+            document.getElementById('userAvatar').classList.remove('logged-in');
+            document.getElementById('userDropdown').style.display = 'none';
+        }
+        function toggleDropdown() {
+            const d = document.getElementById('userDropdown');
+            d.style.display = d.style.display === 'flex' ? 'none' : 'flex';
+        }
+        function openModal() { document.getElementById('publishModal').classList.add('show'); }
+        function closeModal() { document.getElementById('publishModal').classList.remove('show'); }
+        
+        window.onclick = (e) => {
+            if(!document.querySelector('.user-actions').contains(e.target)) {
+                document.getElementById('userDropdown').style.display = 'none';
+            }
+            if(e.target === document.getElementById('publishModal')) closeModal();
+        }
+    </script>
+</body>
+</html>

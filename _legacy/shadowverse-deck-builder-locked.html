@@ -1,0 +1,206 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>卡组编辑器 | Shadowverse Deck Hub</title>
+    <style>
+        :root {
+            --bg:      oklch(99% 0.002 240);
+            --surface: oklch(100% 0 0);
+            --fg:      oklch(18% 0.012 250);
+            --muted:   oklch(54% 0.012 250);
+            --border:  oklch(92% 0.005 250);
+            --accent:  oklch(58% 0.18 280); 
+            --class-color: #9020ff; 
+            --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', system-ui, sans-serif;
+            --radius: 8px;
+            --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+        body { background: var(--bg); color: var(--fg); font-family: -apple-system, system-ui, sans-serif; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+        /* Top Bar */
+        .top-bar { height: 64px; background: var(--surface); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 24px; z-index: 1000; }
+        
+        /* Class Selector (Locked State) */
+        .class-selector { position: relative; }
+        .class-active-btn { 
+            display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; 
+            padding: 8px 14px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer;
+        }
+        .class-active-btn.is-locked { 
+            cursor: default; background: var(--bg); border-style: dashed; opacity: 0.8;
+        }
+        .class-dropdown { position: absolute; top: 100%; right: 0; margin-top: 8px; width: 180px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; display: none; padding: 6px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        .class-dropdown.show { display: block; }
+
+        /* Layout */
+        .workspace { display: grid; grid-template-columns: 1fr 340px; flex: 1; overflow: hidden; }
+        .card-pool { border-right: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; }
+        .filter-section { padding: 16px 24px; border-bottom: 1px solid var(--border); display: flex; gap: 16px; align-items: center; }
+        .grid-container { flex: 1; overflow-y: auto; padding: 24px; }
+        .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 16px; }
+
+        /* Sidebar */
+        .deck-sidebar { display: flex; flex-direction: column; background: var(--surface); }
+        .deck-status { padding: 24px; border-bottom: 1px solid var(--border); }
+        .mana-bar-container { height: 40px; display: flex; align-items: flex-end; gap: 3px; margin: 12px 0; }
+        .mana-p-bar { flex: 1; background: var(--border); min-height: 2px; border-radius: 1px; }
+
+        .active-list { flex: 1; overflow-y: auto; padding: 8px; }
+        .active-item { display: flex; justify-content: space-between; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+        .active-item:hover { background: var(--bg); }
+
+        .btn { padding: 12px; border-radius: 8px; font-weight: 600; cursor: pointer; border: 1px solid transparent; text-align: center; }
+        .btn-primary { background: var(--fg); color: var(--surface); }
+
+        /* Card Visual */
+        .pool-card { cursor: pointer; transition: var(--transition); }
+        .card-image { aspect-ratio: 3/4; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; position: relative; }
+        .pool-card.selected .card-image { border-color: var(--class-color); border-width: 2px; }
+        .badge { position: absolute; top: 6px; right: 6px; width: 20px; height: 20px; background: var(--class-color); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; }
+    </style>
+</head>
+<body>
+    <div class="top-bar">
+        <div style="display: flex; align-items: center; gap: 16px;">
+            <a href="shadowverse-deck-hub-with-modal.html" style="text-decoration: none; color: var(--muted); font-size: 13px;">← 返回列表</a>
+            <input type="text" id="deckName" value="未命名卡组" style="background: none; border: none; font-size: 18px; font-weight: 700; outline: none;">
+        </div>
+
+        <div class="class-selector" id="classSelector">
+            <div class="class-active-btn" id="activeClassDisplay">
+                <span id="lockIcon" style="display: none; margin-right: 4px;">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                </span>
+                <span id="classDot" style="width: 8px; height: 8px; border-radius: 2px; background: var(--class-color); margin-right: 8px;"></span>
+                <span id="activeClassName">梦魇</span>
+                <svg id="chevronIcon" style="margin-left: 8px;" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+            </div>
+            <div class="class-dropdown" id="classDropdown"></div>
+        </div>
+    </div>
+
+    <div class="workspace">
+        <section class="card-pool">
+            <div class="filter-section">
+                <input type="text" placeholder="搜索卡牌..." style="flex: 1; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; background: var(--bg);">
+            </div>
+            <div class="grid-container">
+                <div class="card-grid" id="cardPoolGrid"></div>
+            </div>
+        </section>
+
+        <aside class="deck-sidebar">
+            <div class="deck-status">
+                <div style="display: flex; justify-content: space-between; align-items: flex-end;">
+                    <span style="font-size: 32px; font-weight: 700;" id="countText">0 / 40</span>
+                </div>
+                <div class="mana-bar-container" id="manaCurve">
+                    <div class="mana-p-bar"></div><div class="mana-p-bar"></div><div class="mana-p-bar"></div><div class="mana-p-bar"></div><div class="mana-p-bar"></div><div class="mana-p-bar"></div><div class="mana-p-bar"></div><div class="mana-p-bar"></div>
+                </div>
+            </div>
+            <div class="active-list" id="deckList"></div>
+            <div style="padding: 24px; border-top: 1px solid var(--border);">
+                <button class="btn btn-primary" style="width: 100%;" onclick="alert('卡组已保存并发布！')">保存构筑</button>
+            </div>
+        </aside>
+    </div>
+
+    <script>
+        const CLASSES = [
+            { name: "精灵", color: "#44cc44" }, { name: "皇家", color: "#eebb00" },
+            { name: "巫师", color: "#9966ff" }, { name: "龙族", color: "#ff6600" },
+            { name: "梦魇", color: "#9020ff" }, { name: "主教", color: "#ddccaa" },
+            { name: "复仇者", color: "#55aacc" }
+        ];
+
+        // 模拟卡牌数据
+        const CARDS = [
+            { id: 1, name: "骸之王", cost: 2, class: "梦魇" },
+            { id: 2, name: "灵魂转移", cost: 0, class: "梦魇" },
+            { id: 3, name: "百鬼夜行", cost: 1, class: "梦魇" },
+            { id: 4, name: "拉提卡", cost: 4, class: "精灵" }
+        ];
+
+        let myDeck = [];
+        let currentClass = CLASSES[4];
+
+        // --- 初始化参数解析 ---
+        function initFromParams() {
+            const params = new URLSearchParams(window.location.search);
+            const targetClassName = params.get('class');
+            const isLocked = params.get('locked') === 'true';
+
+            if (targetClassName) {
+                const found = CLASSES.find(c => c.name === targetClassName);
+                if (found) currentClass = found;
+            }
+
+            // 更新 UI
+            document.getElementById('activeClassName').innerText = currentClass.name;
+            document.documentElement.style.setProperty('--class-color', currentClass.color);
+            document.getElementById('classDot').style.background = currentClass.color;
+
+            if (isLocked) {
+                const btn = document.getElementById('activeClassDisplay');
+                btn.classList.add('is-locked');
+                document.getElementById('lockIcon').style.display = 'inline';
+                document.getElementById('chevronIcon').style.display = 'none';
+                // 禁用点击
+                btn.onclick = (e) => e.stopPropagation();
+            } else {
+                // 正常模式允许下拉
+                document.getElementById('activeClassDisplay').onclick = () => {
+                    document.getElementById('classDropdown').classList.toggle('show');
+                };
+            }
+        }
+
+        function renderPool() {
+            const grid = document.getElementById('cardPoolGrid');
+            const filtered = CARDS.filter(c => c.class === currentClass.name);
+            grid.innerHTML = filtered.map(card => {
+                const count = myDeck.filter(d => d.id === card.id).length;
+                return `
+                    <div class="pool-card ${count > 0 ? 'selected' : ''}" onclick="addToDeck(${card.id})">
+                        <div class="card-image">${count > 0 ? `<div class="badge">${count}</div>`:''}</div>
+                        <div style="margin-top: 8px; font-size: 12px; font-weight: 600;">${card.name}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function addToDeck(id) {
+            if (myDeck.length >= 40) return;
+            const card = CARDS.find(c => c.id === id);
+            const count = myDeck.filter(d => d.id === id).length;
+            if (count < 3) myDeck.push(card);
+            updateUI();
+        }
+
+        function updateUI() {
+            document.getElementById('countText').innerText = `${myDeck.length} / 40`;
+            renderPool();
+            const list = document.getElementById('deckList');
+            const grouped = myDeck.reduce((acc, c) => {
+                if(!acc[c.id]) acc[c.id] = {...c, count: 0};
+                acc[c.id].count++;
+                return acc;
+            }, {});
+            list.innerHTML = Object.values(grouped).map(c => `
+                <div class="active-item">
+                    <span>${c.name}</span>
+                    <span style="font-weight: 700; color: var(--class-color);">×${c.count}</span>
+                </div>
+            `).join('');
+        }
+
+        initFromParams();
+        renderPool();
+    </script>
+</body>
+</html>

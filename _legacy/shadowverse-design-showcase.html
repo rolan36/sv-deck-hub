@@ -1,0 +1,154 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>设计成果展示 | Shadowverse Deck Hub</title>
+    <style>
+        :root {
+            --bg:      oklch(99% 0.002 240);
+            --surface: oklch(100% 0 0);
+            --fg:      oklch(18% 0.012 250);
+            --muted:   oklch(54% 0.012 250);
+            --border:  oklch(92% 0.005 250);
+            --accent:  oklch(58% 0.18 280); 
+            --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', system-ui, sans-serif;
+            --radius: 12px;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+        body { background-color: var(--bg); color: var(--fg); font-family: -apple-system, system-ui, sans-serif; line-height: 1.6; padding: 80px 0; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 40px; }
+
+        header { margin-bottom: 80px; text-align: center; }
+        header h1 { font-family: var(--font-display); font-size: 48px; letter-spacing: -0.03em; margin-bottom: 16px; font-weight: 800; }
+        header p { color: var(--muted); font-size: 18px; max-width: 600px; margin: 0 auto; }
+
+        .showcase-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 40px; }
+        
+        .showcase-card { 
+            background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); 
+            overflow: hidden; transition: var(--transition); text-decoration: none; color: inherit;
+            display: flex; flex-direction: column;
+        }
+        .showcase-card:hover { 
+            transform: translateY(-8px); border-color: var(--muted);
+            box-shadow: 0 30px 60px -12px rgba(0,0,0,0.1);
+        }
+
+        .preview-window { 
+            height: 300px; background: var(--bg); position: relative; overflow: hidden; 
+            border-bottom: 1px solid var(--border);
+        }
+        .preview-iframe { 
+            width: 1400px; height: 1000px; border: none; 
+            transform: scale(0.25); transform-origin: top left;
+            pointer-events: none;
+        }
+
+        .card-body { padding: 32px; }
+        .card-tag { 
+            display: inline-block; padding: 4px 12px; border-radius: 20px; 
+            background: var(--bg); border: 1px solid var(--border); 
+            font-size: 11px; font-weight: 700; text-transform: uppercase; 
+            letter-spacing: 0.05em; margin-bottom: 16px; color: var(--muted);
+        }
+        .showcase-card:hover .card-tag { border-color: var(--fg); color: var(--fg); }
+
+        .card-body h2 { font-family: var(--font-display); font-size: 24px; margin-bottom: 12px; font-weight: 700; }
+        .card-body p { color: var(--muted); font-size: 15px; margin-bottom: 24px; }
+
+        .btn-link { 
+            font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; color: var(--fg); 
+        }
+        .btn-link svg { transition: var(--transition); }
+        .showcase-card:hover .btn-link svg { transform: translateX(4px); }
+
+        footer { margin-top: 120px; text-align: center; border-top: 1px solid var(--border); padding-top: 40px; color: var(--muted); font-size: 14px; }
+
+        @media (max-width: 900px) {
+            .showcase-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Shadowverse Deck Hub</h1>
+            <p>基于 Modern Minimal 风格设计的影之诗卡组分享站设计规范与成果演示。</p>
+        </header>
+
+        <div class="showcase-grid">
+            <!-- 1. 卡组广场 -->
+            <a href="shadowverse-deck-hub-updated.html" class="showcase-card">
+                <div class="preview-window">
+                    <iframe src="shadowverse-deck-hub-updated.html" class="preview-iframe"></iframe>
+                </div>
+                <div class="card-body">
+                    <span class="card-tag">Discovery Engine</span>
+                    <h2>卡组广场 (Hub)</h2>
+                    <p>集成职业筛选、热门卡组推荐及动态登录态切换的社区首页。支持“梦魇”等最新职业体系。</p>
+                    <div class="btn-link">
+                        查看完整页面
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 2. 卡组详情 -->
+            <a href="shadowverse-deck-detail-nightmare.html" class="showcase-card">
+                <div class="preview-window">
+                    <iframe src="shadowverse-deck-detail-nightmare.html" class="preview-iframe"></iframe>
+                </div>
+                <div class="card-body">
+                    <span class="card-tag">Strategic Depth</span>
+                    <h2>卡组详情 (Detail)</h2>
+                    <p>竞技向数据展示。包含起手留牌指南、对局策略建议以及实时费用曲线图表。</p>
+                    <div class="btn-link">
+                        查看完整页面
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 3. 卡组编辑器 -->
+            <a href="shadowverse-deck-builder-interactive.html" class="showcase-card">
+                <div class="preview-window">
+                    <iframe src="shadowverse-deck-builder-interactive.html" class="preview-iframe"></iframe>
+                </div>
+                <div class="card-body">
+                    <span class="card-tag">Creative Tool</span>
+                    <h2>卡组编辑器 (Builder)</h2>
+                    <p>带参数锁定的交互式构筑工具。支持实时数值统计、多维度费用筛选以及跨职业切换逻辑。</p>
+                    <div class="btn-link">
+                        查看完整页面
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 4. 个人中心 -->
+            <a href="shadowverse-profile.html" class="showcase-card">
+                <div class="preview-window">
+                    <iframe src="shadowverse-profile.html" class="preview-iframe"></iframe>
+                </div>
+                <div class="card-body">
+                    <span class="card-tag">User Management</span>
+                    <h2>个人中心 (Profile)</h2>
+                    <p>管理用户构筑资产的中心。提供卡组状态（草稿/已发布）区分及个人成就数据。</p>
+                    <div class="btn-link">
+                        查看完整页面
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <footer>
+            Designed for Shadowverse Community · Modern Minimal System v1.0
+        </footer>
+    </div>
+</body>
+</html>

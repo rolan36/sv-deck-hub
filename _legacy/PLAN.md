@@ -1,0 +1,6 @@
+- [ ] 1. Initialize `index.html` with `modern-minimal` design tokens and base layout.
+- [ ] 2. Create the Header and Class Filter navigation.
+- [ ] 3. Design the Deck Card component with SVG Mana Curves and statistics.
+- [ ] 4. Implement the Deck Grid with sample Shadowverse data.
+- [ ] 5. Add a "Copy Code" interaction and search/sort functionality.
+- [ ] 6. Final polish: typography adjustments and 5-dimensional critique.

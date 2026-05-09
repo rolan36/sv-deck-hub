@@ -1,0 +1,366 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>卡组编辑器 | Shadowverse Deck Hub</title>
+    <style>
+        :root {
+            --bg:      oklch(99% 0.002 240);
+            --surface: oklch(100% 0 0);
+            --fg:      oklch(18% 0.012 250);
+            --muted:   oklch(54% 0.012 250);
+            --border:  oklch(92% 0.005 250);
+            --accent:  oklch(58% 0.18 280); /* 梦魇紫 */
+            
+            --class-nightmare: #9020ff;
+            --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', system-ui, sans-serif;
+            --font-body:    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif;
+            --font-mono:    'JetBrains Mono', 'SF Mono', ui-monospace, Menlo, monospace;
+            
+            --radius: 8px;
+            --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+
+        body {
+            background-color: var(--bg);
+            color: var(--fg);
+            font-family: var(--font-body);
+            line-height: 1.5;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Top Bar */
+        .top-bar {
+            height: 64px;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            flex-shrink: 0;
+            z-index: 100;
+        }
+
+        .builder-title { display: flex; align-items: center; gap: 16px; }
+        .back-btn { color: var(--muted); text-decoration: none; font-size: 14px; display: flex; align-items: center; gap: 6px; }
+        .deck-name-input { 
+            background: transparent; border: 1px solid transparent; 
+            font-size: 18px; font-weight: 600; padding: 4px 8px; border-radius: 4px;
+            font-family: var(--font-display); width: 240px;
+        }
+        .deck-name-input:focus { border-color: var(--border); outline: none; background: var(--bg); }
+
+        /* Main Workspace */
+        .workspace { display: grid; grid-template-columns: 1fr 360px; flex: 1; overflow: hidden; }
+
+        /* Card Pool Area */
+        .card-pool { display: flex; flex-direction: column; overflow: hidden; border-right: 1px solid var(--border); }
+        .filter-section { padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; gap: 20px; align-items: center; }
+        .search-box { flex: 1; position: relative; }
+        .search-box input { 
+            width: 100%; padding: 8px 12px 8px 36px; border-radius: var(--radius); 
+            border: 1px solid var(--border); background: var(--bg); font-size: 14px;
+        }
+        .cost-filters { display: flex; gap: 4px; }
+        .cost-btn { 
+            width: 32px; height: 32px; border-radius: 4px; border: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: center; font-size: 12px;
+            font-family: var(--font-mono); font-weight: 600; cursor: pointer; transition: var(--transition);
+        }
+        .cost-btn.active { background: var(--fg); color: var(--surface); border-color: var(--fg); }
+
+        .grid-container { flex: 1; overflow-y: auto; padding: 24px; }
+        .card-grid { 
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); 
+            gap: 20px; 
+        }
+        .pool-card { 
+            cursor: pointer; position: relative; transition: var(--transition);
+        }
+        .pool-card:hover { transform: translateY(-4px); }
+        .card-image-stub { 
+            aspect-ratio: 3/4; background: linear-gradient(135deg, var(--border), var(--bg)); 
+            border-radius: 8px; border: 1px solid var(--border); position: relative; overflow: hidden;
+        }
+        .pool-card.selected .card-image-stub { border-color: var(--class-nightmare); border-width: 2px; }
+        .card-badge { 
+            position: absolute; top: 8px; right: 8px; background: var(--class-nightmare); 
+            color: white; width: 24px; height: 24px; border-radius: 50%; 
+            display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .card-info { margin-top: 8px; font-size: 12px; }
+        .card-name { font-weight: 600; margin-bottom: 2px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+        /* Sidebar - Deck Builder Status */
+        .deck-sidebar { display: flex; flex-direction: column; background: var(--surface); overflow: hidden; }
+        .deck-status-header { padding: 24px; border-bottom: 1px solid var(--border); }
+        .deck-count { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 16px; }
+        .deck-count-num { font-size: 32px; font-weight: 700; font-family: var(--font-mono); }
+        .deck-count-total { color: var(--muted); font-size: 16px; margin-left: 4px; }
+
+        .mana-preview { height: 40px; display: flex; align-items: flex-end; gap: 3px; margin-bottom: 8px; }
+        .mana-p-bar { flex: 1; background: var(--border); border-radius: 1px; min-height: 2px; transition: var(--transition); }
+
+        .active-list { flex: 1; overflow-y: auto; padding: 0 12px; }
+        .active-item { 
+            display: flex; align-items: center; justify-content: space-between; 
+            padding: 10px 12px; border-radius: 6px; transition: var(--transition);
+            cursor: pointer;
+        }
+        .active-item:hover { background: var(--bg); }
+        .item-left { display: flex; align-items: center; gap: 10px; }
+        .item-cost { 
+            width: 18px; height: 18px; border-radius: 50%; background: var(--fg); 
+            color: var(--surface); font-size: 10px; font-weight: 700; display: flex; 
+            align-items: center; justify-content: center; font-family: var(--font-mono);
+        }
+        .item-name { font-size: 13px; font-weight: 500; }
+        .item-count { font-family: var(--font-mono); font-weight: 700; color: var(--class-nightmare); }
+
+        /* Bottom Actions */
+        .bottom-actions { 
+            padding: 24px; border-top: 1px solid var(--border); 
+            display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+        }
+        .btn { 
+            padding: 10px; border-radius: var(--radius); font-size: 14px; font-weight: 600; 
+            cursor: pointer; text-align: center; border: 1px solid transparent; transition: var(--transition);
+            text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .btn-primary { background: var(--fg); color: var(--surface); }
+        .btn-secondary { background: var(--surface); border-color: var(--border); color: var(--fg); }
+        .btn:hover { opacity: 0.9; transform: translateY(-1px); }
+
+        /* Utility */
+        #toast {
+            position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%) translateY(100px);
+            background: var(--fg); color: var(--surface); padding: 12px 24px; border-radius: 32px;
+            font-size: 14px; transition: var(--transition); z-index: 2000; font-weight: 500;
+        }
+
+    </style>
+</head>
+<body>
+    <div class="top-bar">
+        <div class="builder-title">
+            <a href="shadowverse-deck-hub-nightmare.html" class="back-btn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                返回列表
+            </a>
+            <input type="text" class="deck-name-input" value="我的梦魇卡组" placeholder="给卡组起个名字...">
+        </div>
+        <div class="class-picker">
+            <div style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600;">
+                <span style="width: 10px; height: 10px; border-radius: 2px; background: var(--class-nightmare);"></span>
+                梦魇 (Nightmare)
+            </div>
+        </div>
+    </div>
+
+    <div class="workspace">
+        <section class="card-pool">
+            <div class="filter-section">
+                <div class="search-box">
+                    <svg style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--muted);" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" placeholder="搜索卡片名或能力..." id="cardSearch">
+                </div>
+                <div class="cost-filters" id="costFilters">
+                    <div class="cost-btn">0</div>
+                    <div class="cost-btn">1</div>
+                    <div class="cost-btn">2</div>
+                    <div class="cost-btn active">3</div>
+                    <div class="cost-btn">4</div>
+                    <div class="cost-btn">5</div>
+                    <div class="cost-btn">6</div>
+                    <div class="cost-btn">7+</div>
+                </div>
+            </div>
+            
+            <div class="grid-container">
+                <div class="card-grid" id="cardPoolGrid">
+                    <!-- Cards will be rendered here -->
+                </div>
+            </div>
+        </section>
+
+        <aside class="deck-sidebar">
+            <div class="deck-status-header">
+                <div class="deck-count">
+                    <div>
+                        <span class="deck-count-num" id="currentCount">0</span>
+                        <span class="deck-count-total">/ 40</span>
+                    </div>
+                    <div style="font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600;">构筑进度</div>
+                </div>
+                
+                <div class="mana-preview" id="manaCurvePreview">
+                    <div class="mana-p-bar"></div>
+                    <div class="mana-p-bar"></div>
+                    <div class="mana-p-bar"></div>
+                    <div class="mana-p-bar"></div>
+                    <div class="mana-p-bar"></div>
+                    <div class="mana-p-bar"></div>
+                    <div class="mana-p-bar"></div>
+                    <div class="mana-p-bar"></div>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 9px; color: var(--muted); font-family: var(--font-mono);">
+                    <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8+</span>
+                </div>
+            </div>
+
+            <div class="active-list" id="deckListItems">
+                <!-- Added cards here -->
+                <div style="padding: 40px 20px; text-align: center; color: var(--muted); font-size: 13px;">点击卡牌开始构筑</div>
+            </div>
+
+            <div class="bottom-actions">
+                <button class="btn btn-secondary" onclick="exportCode()">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                    复制
+                </button>
+                <button class="btn btn-primary" onclick="saveDeck()">保存构筑</button>
+            </div>
+        </aside>
+    </div>
+
+    <div id="toast">卡组已保存</div>
+
+    <script>
+        // Sample Card Data
+        const POOL_CARDS = [
+            { id: 101, name: "灵魂转移", cost: 0, type: "法术", rarity: "C" },
+            { id: 102, name: "礼物", cost: 0, type: "法术", rarity: "C" },
+            { id: 103, name: "百鬼夜行", cost: 1, type: "法术", rarity: "G" },
+            { id: 104, name: "怨念", cost: 1, type: "法术", rarity: "C" },
+            { id: 105, name: "渴望的吸血鬼", cost: 1, type: "从者", rarity: "R" },
+            { id: 106, name: "骸之王", cost: 2, type: "从者", rarity: "L" },
+            { id: 107, name: "绝叫沉寂", cost: 2, type: "法术", rarity: "G" },
+            { id: 108, name: "科尔努诺斯", cost: 3, type: "从者", rarity: "L" },
+            { id: 109, name: "狂乱祭坛", cost: 3, type: "护符", rarity: "R" },
+            { id: 110, name: "食魂者", cost: 3, type: "从者", rarity: "G" },
+            { id: 111, name: "幽灵屋", cost: 4, type: "护符", rarity: "C" },
+            { id: 112, name: "巨星从者", cost: 5, type: "从者", rarity: "G" },
+            { id: 113, name: "死之暴君", cost: 9, type: "从者", rarity: "L" },
+            { id: 114, name: "冥府之路", cost: 4, type: "护符", rarity: "G" },
+            { id: 115, name: "噩梦之始", cost: 3, type: "法术", rarity: "G" }
+        ];
+
+        let myDeck = [];
+
+        function renderPool() {
+            const grid = document.getElementById('cardPoolGrid');
+            grid.innerHTML = POOL_CARDS.map(card => {
+                const countInDeck = myDeck.filter(d => d.id === card.id).length;
+                return `
+                    <div class="pool-card ${countInDeck > 0 ? 'selected' : ''}" onclick="addToDeck(${card.id})">
+                        <div class="card-image-stub">
+                            ${countInDeck > 0 ? `<div class="card-badge">${countInDeck}</div>` : ''}
+                        </div>
+                        <div class="card-info">
+                            <span class="card-name">${card.name}</span>
+                            <div style="display: flex; justify-content: space-between; color: var(--muted); font-size: 10px;">
+                                <span>${card.type}</span>
+                                <span class="mono">${card.cost} PP</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function addToDeck(cardId) {
+            const card = POOL_CARDS.find(c => c.id === cardId);
+            const currentCopies = myDeck.filter(d => d.id === cardId).length;
+            
+            if (myDeck.length >= 40) {
+                showToast("卡组已达到 40 张上限");
+                return;
+            }
+            if (currentCopies >= 3) {
+                // 如果已满3张，再次点击则全部移除 (模拟简化交互)
+                myDeck = myDeck.filter(d => d.id !== cardId);
+            } else {
+                myDeck.push({...card});
+            }
+            updateDeckUI();
+        }
+
+        function removeFromDeck(cardId) {
+            const index = myDeck.findIndex(d => d.id === cardId);
+            if (index > -1) {
+                myDeck.splice(index, 1);
+                updateDeckUI();
+            }
+        }
+
+        function updateDeckUI() {
+            renderPool();
+            
+            // Update Count
+            document.getElementById('currentCount').innerText = myDeck.length;
+
+            // Update List
+            const listContainer = document.getElementById('deckListItems');
+            if (myDeck.length === 0) {
+                listContainer.innerHTML = `<div style="padding: 40px 20px; text-align: center; color: var(--muted); font-size: 13px;">点击卡牌开始构筑</div>`;
+            } else {
+                // Group by ID
+                const grouped = myDeck.reduce((acc, card) => {
+                    if (!acc[card.id]) acc[card.id] = {...card, count: 0};
+                    acc[card.id].count++;
+                    return acc;
+                }, {});
+                
+                listContainer.innerHTML = Object.values(grouped)
+                    .sort((a, b) => a.cost - b.cost)
+                    .map(item => `
+                        <div class="active-item" onclick="removeFromDeck(${item.id})">
+                            <div class="item-left">
+                                <div class="item-cost">${item.cost}</div>
+                                <div class="item-name">${item.name}</div>
+                            </div>
+                            <div class="item-count">×${item.count}</div>
+                        </div>
+                    `).join('');
+            }
+
+            // Update Mana Curve
+            const curve = new Array(8).fill(0);
+            myDeck.forEach(c => {
+                const idx = Math.min(c.cost, 7);
+                curve[idx]++;
+            });
+            const max = Math.max(...curve, 1);
+            const bars = document.querySelectorAll('.mana-p-bar');
+            bars.forEach((bar, i) => {
+                const height = (curve[i] / 15) * 100; // Relative to 15 cards
+                bar.style.height = `${Math.max(height, 5)}%`;
+                bar.style.background = curve[i] > 0 ? 'var(--class-nightmare)' : 'var(--border)';
+            });
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.innerText = msg;
+            toast.style.transform = 'translateX(-50%) translateY(0)';
+            setTimeout(() => {
+                toast.style.transform = 'translateX(-50%) translateY(100px)';
+            }, 2000);
+        }
+
+        function saveDeck() { showToast("卡组构筑已保存到云端"); }
+        function exportCode() { showToast("卡组代码 SV-9901 已复制"); }
+
+        renderPool();
+    </script>
+</body>
+</html>

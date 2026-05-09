@@ -1,0 +1,332 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>无限骸王梦魇 | Shadowverse Deck Hub</title>
+    <style>
+        :root {
+            --bg:      oklch(99% 0.002 240);
+            --surface: oklch(100% 0 0);
+            --fg:      oklch(18% 0.012 250);
+            --muted:   oklch(54% 0.012 250);
+            --border:  oklch(92% 0.005 250);
+            --accent:  oklch(58% 0.18 280); /* 梦魇紫 */
+            
+            --class-nightmare: #9020ff;
+            --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', system-ui, sans-serif;
+            --font-body:    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif;
+            --font-mono:    'JetBrains Mono', 'SF Mono', ui-monospace, Menlo, monospace;
+            
+            --radius: 8px;
+            --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+
+        body {
+            background-color: var(--bg);
+            color: var(--fg);
+            font-family: var(--font-body);
+            line-height: 1.6;
+            padding-top: 64px;
+        }
+
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+
+        /* Navigation */
+        nav {
+            position: fixed; top: 0; left: 0; right: 0; height: 64px;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--border); z-index: 1000;
+            display: flex; align-items: center;
+        }
+
+        .nav-content { display: flex; justify-content: space-between; align-items: center; width: 100%; }
+        .logo { font-size: 16px; font-weight: 700; text-decoration: none; color: var(--fg); display: flex; align-items: center; gap: 8px; }
+        .breadcrumb { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+        .breadcrumb a { color: var(--muted); text-decoration: none; transition: var(--transition); }
+        .breadcrumb a:hover { color: var(--fg); }
+
+        /* Header Section */
+        .deck-hero {
+            padding: 48px 0;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 40px;
+        }
+
+        .deck-header-top { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 24px; }
+        .deck-title-area h1 { font-size: 32px; font-family: var(--font-display); letter-spacing: -0.02em; margin-bottom: 8px; }
+        .deck-tags { display: flex; gap: 8px; align-items: center; }
+        .tag { padding: 4px 10px; border-radius: 4px; font-size: 12px; font-weight: 600; background: var(--border); }
+        .tag-class { background: var(--class-nightmare); color: white; }
+        .tag-tier { background: oklch(65% 0.15 40); color: white; }
+
+        .deck-actions { display: flex; gap: 12px; }
+        .btn { 
+            padding: 10px 20px; border-radius: var(--radius); font-size: 14px; font-weight: 500; 
+            cursor: pointer; transition: var(--transition); border: 1px solid transparent;
+            display: inline-flex; align-items: center; gap: 8px; text-decoration: none;
+        }
+        .btn-primary { background: var(--fg); color: var(--surface); }
+        .btn-secondary { background: var(--surface); border-color: var(--border); color: var(--fg); }
+        .btn:hover { transform: translateY(-1px); opacity: 0.9; }
+
+        /* Main Content Grid */
+        .main-grid { display: grid; grid-template-columns: 1fr 340px; gap: 48px; margin-bottom: 80px; }
+
+        /* Card List */
+        .section-title { font-size: 18px; font-weight: 600; margin-bottom: 24px; display: flex; align-items: center; gap: 12px; }
+        .section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+        .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+        .card-item { 
+            background: var(--surface); border: 1px solid var(--border); border-radius: 6px; 
+            padding: 8px 12px; display: flex; align-items: center; justify-content: space-between;
+            transition: var(--transition); cursor: pointer;
+        }
+        .card-item:hover { border-color: var(--muted); background: var(--bg); }
+        .card-left { display: flex; align-items: center; gap: 10px; }
+        .card-cost { 
+            width: 20px; height: 20px; border-radius: 50%; background: var(--fg); color: var(--surface);
+            font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+            font-family: var(--font-mono);
+        }
+        .card-name { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 140px; }
+        .card-count { font-family: var(--font-mono); font-weight: 700; font-size: 14px; color: var(--class-nightmare); }
+
+        /* Sidebar Stats */
+        .stats-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 24px; position: sticky; top: 88px; }
+        .stat-row { display: flex; justify-content: space-between; margin-bottom: 16px; font-size: 14px; }
+        .stat-label { color: var(--muted); }
+        .stat-val { font-weight: 600; font-family: var(--font-mono); }
+
+        .mana-curve { height: 60px; display: flex; align-items: flex-end; gap: 4px; margin: 20px 0; }
+        .curve-bar { flex: 1; background: var(--border); border-radius: 2px 2px 0 0; min-height: 2px; transition: var(--transition); }
+        .curve-bar:hover { background: var(--class-nightmare); }
+
+        /* Strategy Section */
+        .strategy-section { margin-top: 48px; }
+        .strategy-block { margin-bottom: 32px; }
+        .strategy-block h3 { font-size: 15px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 16px; }
+        
+        /* Mulligan Guide */
+        .mulligan-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 16px; }
+        .mulligan-card { 
+            border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface);
+            transition: var(--transition);
+        }
+        .mulligan-img { height: 80px; background: linear-gradient(45deg, var(--border), var(--bg)); position: relative; }
+        .mulligan-tag { 
+            position: absolute; bottom: 8px; left: 8px; padding: 2px 6px; border-radius: 4px; 
+            font-size: 10px; font-weight: 700; color: white;
+        }
+        .mulligan-tag.keep { background: #44cc44; }
+        .mulligan-tag.cond { background: #eebb00; }
+        .mulligan-info { padding: 10px; font-size: 12px; font-weight: 500; text-align: center; }
+
+        /* Matchup Advice */
+        .matchup-card { 
+            background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 20px;
+            margin-bottom: 16px;
+        }
+        .matchup-header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; font-weight: 600; font-size: 14px; }
+        .matchup-body { font-size: 14px; color: var(--fg); opacity: 0.9; }
+        .matchup-body ul { padding-left: 20px; margin-top: 8px; }
+        .matchup-body li { margin-bottom: 6px; }
+
+        @media (max-width: 900px) {
+            .main-grid { grid-template-columns: 1fr; }
+            .stats-card { position: static; margin-bottom: 40px; }
+        }
+    </style>
+</head>
+<body>
+    <nav>
+        <div class="container nav-content">
+            <div class="breadcrumb">
+                <a href="shadowverse-deck-hub-nightmare.html" class="logo">S</a>
+                <span>/</span>
+                <a href="shadowverse-deck-hub-nightmare.html">卡组广场</a>
+                <span>/</span>
+                <span style="color: var(--fg)">无限骸王梦魇</span>
+            </div>
+            <div class="deck-actions">
+                <button class="btn btn-secondary" onclick="copyCode('q9r7')">复制卡组代码</button>
+                <button class="btn btn-primary">收藏</button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container">
+        <section class="deck-hero">
+            <div class="deck-header-top">
+                <div class="deck-title-area">
+                    <div class="deck-tags">
+                        <span class="tag tag-class">梦魇 (Nightmare)</span>
+                        <span class="tag tag-tier">Tier 1</span>
+                        <span class="tag">无限环境</span>
+                    </div>
+                    <h1>无限骸王梦魇 (Atomy Nightmare)</h1>
+                    <div style="font-size: 14px; color: var(--muted);">
+                        由 <strong>@Ghost</strong> 发布于 2天前 · 累计使用 15.6k 次
+                    </div>
+                </div>
+                <div class="deck-stats-brief" style="text-align: right;">
+                    <div style="font-size: 24px; font-weight: 700; font-family: var(--font-mono);">57.8%</div>
+                    <div style="font-size: 12px; color: var(--muted); text-transform: uppercase;">胜率 (Win Rate)</div>
+                </div>
+            </div>
+        </section>
+
+        <div class="main-grid">
+            <div class="content-left">
+                <section>
+                    <h2 class="section-title">卡组构筑 (Deck List)</h2>
+                    <div class="card-grid">
+                        <!-- 示意卡片数据 -->
+                        <div class="card-item"><div class="card-left"><div class="card-cost">0</div><div class="card-name">灵魂转移</div></div><div class="card-count">×3</div></div>
+                        <div class="card-item"><div class="card-left"><div class="card-cost">1</div><div class="card-name">百鬼夜行</div></div><div class="card-count">×3</div></div>
+                        <div class="card-item"><div class="card-left"><div class="card-cost">1</div><div class="card-name">激奏·幽灵</div></div><div class="card-count">×3</div></div>
+                        <div class="card-item"><div class="card-left"><div class="card-cost">2</div><div class="card-name">骸之王</div></div><div class="card-count">×3</div></div>
+                        <div class="card-item"><div class="card-left"><div class="card-cost">3</div><div class="card-name">食魂者</div></div><div class="card-count">×2</div></div>
+                        <div class="card-item"><div class="card-left"><div class="card-cost">5</div><div class="card-name">巨星从者</div></div><div class="card-count">×3</div></div>
+                        <div class="card-item"><div class="card-left"><div class="card-cost">9</div><div class="card-name">死之暴君</div></div><div class="card-count">×2</div></div>
+                        <div class="card-item"><div class="card-left"><div class="card-cost">1</div><div class="card-name">怨念</div></div><div class="card-count">×3</div></div>
+                        <div class="card-item"><div class="card-left"><div class="card-cost">2</div><div class="card-name">绝叫沉寂</div></div><div class="card-count">×3</div></div>
+                        <div class="card-item"><div class="card-left"><div class="card-cost">3</div><div class="card-name">科尔努诺斯</div></div><div class="card-count">×3</div></div>
+                        <div class="card-item"><div class="card-left"><div class="card-cost">4</div><div class="card-name">幽灵屋</div></div><div class="card-count">×3</div></div>
+                        <div class="card-item"><div class="card-left"><div class="card-cost">1</div><div class="card-name">渴望的吸血鬼</div></div><div class="card-count">×3</div></div>
+                        <div class="card-item"><div class="card-left"><div class="card-cost">0</div><div class="card-name">礼物</div></div><div class="card-count">×3</div></div>
+                        <div class="card-item"><div class="card-left"><div class="card-cost">3</div><div class="card-name">狂乱祭坛</div></div><div class="card-count">×1</div></div>
+                    </div>
+                </section>
+
+                <section class="strategy-section">
+                    <h2 class="section-title">起手留牌 (Mulligan)</h2>
+                    <div class="strategy-block">
+                        <div class="mulligan-grid">
+                            <div class="mulligan-card">
+                                <div class="mulligan-img"><span class="mulligan-tag keep">必留 (Always)</span></div>
+                                <div class="mulligan-info">骸之王</div>
+                            </div>
+                            <div class="mulligan-card">
+                                <div class="mulligan-img"><span class="mulligan-tag keep">必留 (Always)</span></div>
+                                <div class="mulligan-info">百鬼夜行</div>
+                            </div>
+                            <div class="mulligan-card">
+                                <div class="mulligan-img"><span class="mulligan-tag cond">配合 (Combo)</span></div>
+                                <div class="mulligan-info">幽灵屋</div>
+                            </div>
+                            <div class="mulligan-card">
+                                <div class="mulligan-img"><span class="mulligan-tag cond">配合 (Combo)</span></div>
+                                <div class="mulligan-info">灵魂转移</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <h2 class="section-title">对局策略 (Matchups)</h2>
+                    <div class="strategy-block">
+                        <div class="matchup-card">
+                            <div class="matchup-header">Vs 精灵 (拉提卡妖/雪华妖)</div>
+                            <div class="matchup-body">
+                                精灵的前期解场能力较弱，尽快在3-4回合做出<strong>骸之王</strong>接大型从者是胜负手。
+                                <ul>
+                                    <li>注意防范对方的“导引”回手解场。</li>
+                                    <li>中期通过“食魂者”的减伤效果封锁对方的斩杀线。</li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="matchup-card">
+                            <div class="matchup-header">Vs 梦魇 (内战)</div>
+                            <div class="matchup-body">
+                                纯粹的竞速与资源的博弈。
+                                <ul>
+                                    <li>先手优势巨大，尽量寻找“百鬼夜行”过牌。</li>
+                                    <li>如果对方先拍下骸之王，尝试利用“死之暴君”或“绝叫沉寂”进行强行突破。</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <div class="content-right">
+                <div class="stats-card">
+                    <h3 style="font-size: 14px; margin-bottom: 20px;">数据分析 (Analytics)</h3>
+                    
+                    <div class="stat-row">
+                        <span class="stat-label">平均费用</span>
+                        <span class="stat-val">2.6</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">合成成本</span>
+                        <span class="stat-val">42,850</span>
+                    </div>
+
+                    <div class="mana-curve">
+                        <div class="curve-bar" style="height: 40%;"></div>
+                        <div class="curve-bar" style="height: 30%;"></div>
+                        <div class="curve-bar" style="height: 60%;"></div>
+                        <div class="curve-bar" style="height: 20%;"></div>
+                        <div class="curve-bar" style="height: 15%;"></div>
+                        <div class="curve-bar" style="height: 5%;"></div>
+                        <div class="curve-bar" style="height: 80%;"></div>
+                        <div class="curve-bar" style="height: 35%;"></div>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); font-family: var(--font-mono); margin-bottom: 24px;">
+                        <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8+</span>
+                    </div>
+
+                    <h4 style="font-size: 12px; color: var(--muted); text-transform: uppercase; margin-bottom: 12px;">构筑分布</h4>
+                    <div style="display: flex; flex-direction: column; gap: 10px;">
+                        <div>
+                            <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px;">
+                                <span>从者 (Follower)</span>
+                                <span>28</span>
+                            </div>
+                            <div style="height: 4px; background: var(--border); border-radius: 2px;">
+                                <div style="width: 70%; height: 100%; background: var(--class-nightmare); border-radius: 2px;"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px;">
+                                <span>法术 (Spell)</span>
+                                <span>8</span>
+                            </div>
+                            <div style="height: 4px; background: var(--border); border-radius: 2px;">
+                                <div style="width: 20%; height: 100%; background: var(--fg); border-radius: 2px;"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px;">
+                                <span>护符 (Amulet)</span>
+                                <span>4</span>
+                            </div>
+                            <div style="height: 4px; background: var(--border); border-radius: 2px;">
+                                <div style="width: 10%; height: 100%; background: var(--muted); border-radius: 2px;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div id="toast" style="position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%) translateY(100px); background: var(--fg); color: var(--surface); padding: 12px 24px; border-radius: 32px; font-size: 14px; transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); z-index: 2000;">代码已复制</div>
+
+    <script>
+        function copyCode(code) {
+            navigator.clipboard.writeText(code);
+            const toast = document.getElementById('toast');
+            toast.innerText = `卡组代码 ${code} 已复制`;
+            toast.style.transform = 'translateX(-50%) translateY(0)';
+            setTimeout(() => {
+                toast.style.transform = 'translateX(-50%) translateY(100px)';
+            }, 2000);
+        }
+    </script>
+</body>
+</html>
